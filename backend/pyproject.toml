@@ -1,0 +1,21 @@
+[project]
+name = "book-library-backend"
+version = "0.1.0"
+description = "MVP backend for the electronic book library (FastAPI modular monolith)"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-v"
+
+[tool.coverage.run]
+source = ["app"]
+omit = ["app/seed.py"]
