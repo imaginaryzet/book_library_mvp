@@ -95,7 +95,7 @@ class CatalogService:
         user: UserRecord,
         filename: str,
         data: bytes,
-        override: Optional[BookMetadataInput] = None,
+        override: Optional[BookMetadataInput | dict[str, object]] = None,
         force: bool = False,
         add_to_user_shelf: bool = True,
     ) -> UploadResult:
@@ -103,12 +103,20 @@ class CatalogService:
         ext = validate_file(filename, data)
         extracted = extract_metadata(ext, data)
 
-        title = override.title if override else (extracted.title or filename.rsplit(".", 1)[0])
-        author = override.author if override else (extracted.author or "Неизвестный автор")
-        genre = override.genre if override else (extracted.genre or "Без жанра")
-        isbn = override.isbn if override else extracted.isbn
-        year = override.year if override else extracted.year
-        description = override.description if override else None
+        defaults = {
+            "title": extracted.title or filename.rsplit(".", 1)[0],
+            "author": extracted.author or "Неизвестный автор",
+            "genre": extracted.genre or "Без жанра",
+            "isbn": extracted.isbn,
+            "year": extracted.year,
+        }
+        if isinstance(override, BookMetadataInput):
+            override = override.model_dump()
+        meta = BookMetadataInput.model_validate({**defaults, **(override or {})})
+        title, author, genre = meta.title, meta.author, meta.genre
+        isbn, year, description = meta.isbn, meta.year, meta.description
+        if len(filename) > 255 or len(normalize_title(title)) > 300:
+            raise ValueError("Слишком длинное имя файла или название книги")
 
         if not is_valid_isbn_format(isbn):
             raise ValueError("Некорректный формат ISBN (ожидается ISBN-10 или ISBN-13)")

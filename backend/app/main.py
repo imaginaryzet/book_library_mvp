@@ -3,10 +3,11 @@ from __future__ import annotations
 from typing import Optional
 from urllib.parse import quote
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, UploadFile, status
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
+from pydantic import ValidationError
 
 from app.catalog_service import (
     BookDeletedError,
@@ -18,7 +19,6 @@ from app.config import settings
 from app.deps import get_catalog_service, get_current_user, get_optional_user, get_repository
 from app.metadata_parser import InvalidFileError
 from app.models import (
-    BookMetadataInput,
     BookResponse,
     BookUpdateInput,
     HealthResponse,
@@ -40,7 +40,7 @@ from app.storage import StorageUnavailableError
 
 app = FastAPI(
     title="Электронная библиотека книг (MVP)",
-    version="0.1.0",
+    version="0.1.1",
     description="REST API модульного монолита электронной библиотеки (ТРПО, ЛР3)",
 )
 
@@ -65,6 +65,8 @@ def _handle_domain_error(exc: Exception) -> None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     if isinstance(exc, BookDeletedError):
         raise HTTPException(status_code=status.HTTP_410_GONE, detail=str(exc)) from exc
+    if isinstance(exc, ValidationError):
+        raise HTTPException(422, "Проверьте поля книги, длину текста и год издания") from exc
     if isinstance(exc, (InvalidFileError, ValueError)):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     if isinstance(exc, StorageUnavailableError):
@@ -148,7 +150,9 @@ async def inspect_book(
     current_user: UserRecord = Depends(get_current_user),
     service: CatalogService = Depends(get_catalog_service),
 ) -> MetadataPreviewResponse:
-    data = await file.read()
+    data = await file.read(settings.max_file_size_bytes + 1)
+    if len(data) > settings.max_file_size_bytes:
+        raise HTTPException(413, "Превышен допустимый размер файла")
     try:
         return await run_in_threadpool(
             service.inspect_upload, current_user, file.filename or "book.bin", data
@@ -160,6 +164,7 @@ async def inspect_book(
 
 @app.post("/api/books/upload", response_model=UploadResult, tags=["upload"])
 async def upload_book(
+    request: Request,
     file: UploadFile = File(...),
     title: Optional[str] = Form(default=None),
     author: Optional[str] = Form(default=None),
@@ -172,17 +177,13 @@ async def upload_book(
     current_user: UserRecord = Depends(get_current_user),
     service: CatalogService = Depends(get_catalog_service),
 ) -> UploadResult:
-    data = await file.read()
-    override: Optional[BookMetadataInput] = None
-    if title and author:
-        override = BookMetadataInput(
-            title=title,
-            author=author,
-            genre=genre or "Без жанра",
-            isbn=isbn or None,
-            year=year,
-            description=description or None,
-        )
+    data = await file.read(settings.max_file_size_bytes + 1)
+    if len(data) > settings.max_file_size_bytes:
+        raise HTTPException(413, "Превышен допустимый размер файла")
+    # FastAPI converts empty form strings to None. Keep explicit clears distinct from absent fields.
+    form = await request.form()
+    fields = dict(title=title, author=author, genre=genre, isbn=isbn, year=year, description=description)
+    override = {key: value for key, value in fields.items() if key in form}
     try:
         return await run_in_threadpool(
             service.upload_book,

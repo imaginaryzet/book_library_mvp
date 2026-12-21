@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from enum import Enum
 from typing import Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class Role(str, Enum):
@@ -95,21 +95,30 @@ class RoleUpdateRequest(BaseModel):
 
 
 class BookMetadataInput(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     title: str = Field(min_length=1, max_length=300)
     author: str = Field(min_length=1, max_length=200)
-    genre: str = Field(default="Без жанра", max_length=100)
+    genre: str = Field(default="Без жанра", min_length=1, max_length=100)
     isbn: Optional[str] = Field(default=None, max_length=32)
     year: Optional[int] = Field(default=None, ge=1000, le=2100)
     description: Optional[str] = Field(default=None, max_length=2000)
 
 
 class BookUpdateInput(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     title: Optional[str] = Field(default=None, min_length=1, max_length=300)
     author: Optional[str] = Field(default=None, min_length=1, max_length=200)
-    genre: Optional[str] = Field(default=None, max_length=100)
+    genre: Optional[str] = Field(default=None, min_length=1, max_length=100)
     isbn: Optional[str] = Field(default=None, max_length=32)
     year: Optional[int] = Field(default=None, ge=1000, le=2100)
     description: Optional[str] = Field(default=None, max_length=2000)
+
+    @field_validator("title", "author", "genre")
+    @classmethod
+    def required_if_present(cls, value: Optional[str]) -> str:
+        if value is None:
+            raise ValueError("Обязательное поле нельзя очистить")
+        return value
 
 
 class BookResponse(BaseModel):

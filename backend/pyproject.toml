@@ -1,6 +1,6 @@
 [project]
 name = "book-library-backend"
-version = "0.1.0"
+version = "0.1.1"
 description = "MVP backend for the electronic book library (FastAPI modular monolith)"
 requires-python = ">=3.11"
 
