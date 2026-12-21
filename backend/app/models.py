@@ -3,9 +3,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
-from typing import Optional
+from typing import Annotated, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 
 class Role(str, Enum):
@@ -66,14 +66,25 @@ class MetadataHistoryRecord:
     changed_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
 
 
+Email = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True,
+        to_lower=True,
+        max_length=255,
+        pattern=r"^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$",
+    ),
+]
+
+
 class RegisterRequest(BaseModel):
-    email: str = Field(min_length=5, max_length=255)
-    full_name: str = Field(min_length=2, max_length=120)
+    email: Email
+    full_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)]
     password: str = Field(min_length=8, max_length=128)
 
 
 class LoginRequest(BaseModel):
-    email: str = Field(min_length=5, max_length=255)
+    email: Email
     password: str = Field(min_length=1, max_length=128)
 
 

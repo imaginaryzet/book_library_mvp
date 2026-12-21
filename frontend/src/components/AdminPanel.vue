@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { api } from '../api/client'
 import type { Role, UserResponse } from '../api/schema'
 
+defineProps<{ currentId?: number }>()
 const users = ref<UserResponse[]>([])
 const message = ref('')
 const error = ref('')
@@ -25,6 +26,7 @@ async function setRole(user: UserResponse, event: Event) {
     user.role = updated.role
     message.value = `Роль пользователя ${updated.email} обновлена.`
   } catch (err) {
+    ;(event.target as HTMLSelectElement).value = user.role
     error.value = err instanceof Error ? err.message : 'Не удалось изменить роль'
   }
 }
@@ -67,7 +69,7 @@ onMounted(load)
           <td>{{ u.full_name }}</td>
           <td>{{ u.email }}</td>
           <td>
-            <select :value="u.role" @change="setRole(u, $event)">
+            <select :disabled="u.id === currentId" :value="u.role" @change="setRole(u, $event)">
               <option value="user">Пользователь</option>
               <option value="admin">Администратор</option>
             </select>

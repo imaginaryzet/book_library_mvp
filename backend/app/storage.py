@@ -53,7 +53,7 @@ class LocalDiskStorage:
 
     def _resolve(self, key: str) -> Path:
         target = (self.base_dir / key).resolve()
-        if not str(target).startswith(str(self.base_dir)):
+        if not target.is_relative_to(self.base_dir) or target == self.base_dir:
             raise ValueError("Недопустимый ключ объекта")
         return target
 
@@ -73,8 +73,12 @@ class LocalDiskStorage:
 
     def delete_object(self, key: str) -> None:
         path = self._resolve(key)
-        if path.exists():
+        try:
             os.remove(path)
+        except FileNotFoundError:
+            pass
+        except OSError as exc:
+            raise StorageUnavailableError("Не удалось удалить локальный файл") from exc
 
     def exists(self, key: str) -> bool:
         return self._resolve(key).exists()
@@ -101,7 +105,12 @@ class GarageS3Storage:
             region_name=region_name,
             aws_access_key_id=access_key,
             aws_secret_access_key=secret_key,
-            config=Config(s3={"addressing_style": "path"}, retries={"max_attempts": 2}),
+            config=Config(
+                s3={"addressing_style": "path"},
+                retries={"max_attempts": 2},
+                request_checksum_calculation="when_required",
+                response_checksum_validation="when_required",
+            ),
         )
 
     def put_object(self, key: str, data: bytes, content_type: str = "application/octet-stream") -> None:
@@ -121,8 +130,11 @@ class GarageS3Storage:
         try:
             resp = self.client.get_object(Bucket=self.bucket, Key=key)
             body = resp["Body"]
-            while chunk := body.read(chunk_size):
-                yield chunk
+            try:
+                while chunk := body.read(chunk_size):
+                    yield chunk
+            finally:
+                body.close()
         except Exception as exc:
             raise StorageUnavailableError(f"Ошибка потокового чтения из Garage: {exc}") from exc
 

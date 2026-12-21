@@ -39,3 +39,21 @@ describe('BookCard', () => {
     expect(wrapper.text()).toContain('Убрать с полки')
   })
 })
+
+it('disables download of deleted files', () => {
+  const wrapper = mount(BookCard, {
+    props: { book: { ...activeBook, status: 'deleted' }, mode: 'shelf', role: 'user' }
+  })
+  expect(wrapper.get('[data-test="download-btn"]').attributes('disabled')).toBeDefined()
+  expect(wrapper.text()).toContain('Книга удалена из каталога')
+})
+
+it('only administrators can open history', async () => {
+  const wrapper = mount(BookCard, {
+    props: { book: activeBook, mode: 'catalog', role: 'user' }
+  })
+  expect(wrapper.text()).not.toContain('История')
+  await wrapper.setProps({ role: 'admin' })
+  await wrapper.findAll('button').find(button => button.text() === 'История')!.trigger('click')
+  expect(wrapper.emitted('history')?.[0]?.[0]).toEqual(activeBook)
+})

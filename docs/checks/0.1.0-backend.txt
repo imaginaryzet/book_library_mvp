@@ -1,0 +1,62 @@
+All checks passed!
+============================= test session starts ==============================
+platform linux -- Python 3.12.14, pytest-8.3.4, pluggy-1.7.0 -- /workspace/scratch/venv/bin/python
+cachedir: .pytest_cache
+rootdir: /workspace/book_library_mvp-main/backend
+configfile: pyproject.toml
+testpaths: tests
+plugins: cov-6.0.0, anyio-4.16.0
+collecting ... collected 24 items
+
+tests/test_api.py::test_health_endpoint PASSED                           [  4%]
+tests/test_api.py::test_register_upload_duplicate_download_and_admin_delete PASSED [  8%]
+tests/test_catalog_service.py::TestCatalogService::test_admin_role_management_and_not_found_errors PASSED [ 12%]
+tests/test_catalog_service.py::TestCatalogService::test_admin_soft_delete_blocks_download_and_retries_storage PASSED [ 16%]
+tests/test_catalog_service.py::TestCatalogService::test_duplicate_detection_title_isbn_and_force PASSED [ 20%]
+tests/test_catalog_service.py::TestCatalogService::test_inspect_upload_detects_matches PASSED [ 25%]
+tests/test_catalog_service.py::TestCatalogService::test_metadata_edit_and_history_for_admin PASSED [ 29%]
+tests/test_catalog_service.py::TestCatalogService::test_remove_from_shelf_keeps_book_in_catalog PASSED [ 33%]
+tests/test_catalog_service.py::TestCatalogService::test_search_filter_by_query_genre_and_year PASSED [ 37%]
+tests/test_catalog_service.py::TestCatalogService::test_upload_rejects_invalid_isbn PASSED [ 41%]
+tests/test_metadata_parser.py::TestMetadataParser::test_corrupted_archives_and_xml_fall_back_gracefully PASSED [ 45%]
+tests/test_metadata_parser.py::TestMetadataParser::test_extract_epub_metadata_and_multiple_authors PASSED [ 50%]
+tests/test_metadata_parser.py::TestMetadataParser::test_extract_fb2_metadata_with_middle_name PASSED [ 54%]
+tests/test_metadata_parser.py::TestMetadataParser::test_extract_year_helper PASSED [ 58%]
+tests/test_metadata_parser.py::TestMetadataParser::test_pdf_returns_empty_metadata PASSED [ 62%]
+tests/test_metadata_parser.py::TestMetadataParser::test_validation_rejects_bad_files PASSED [ 66%]
+tests/test_normalizer.py::TestNormalizer::test_isbn_format_validation PASSED [ 70%]
+tests/test_normalizer.py::TestNormalizer::test_normalize_isbn_strips_spaces_and_hyphens PASSED [ 75%]
+tests/test_normalizer.py::TestNormalizer::test_normalize_title_collapses_spaces_and_case PASSED [ 79%]
+tests/test_permissions.py::TestPermissions::test_admin_rights PASSED     [ 83%]
+tests/test_permissions.py::TestPermissions::test_guest_restrictions PASSED [ 87%]
+tests/test_permissions.py::TestPermissions::test_user_rights_and_limits PASSED [ 91%]
+tests/test_storage.py::TestStorage::test_in_memory_storage_roundtrip_and_failure PASSED [ 95%]
+tests/test_storage.py::TestStorage::test_local_disk_storage_roundtrip_and_traversal_guard PASSED [100%]
+
+=============================== warnings summary ===============================
+../../scratch/venv/lib/python3.12/site-packages/starlette/testclient.py:40
+  /workspace/scratch/venv/lib/python3.12/site-packages/starlette/testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+
+---------- coverage: platform linux, python 3.12.14-final-0 ----------
+Name                     Stmts   Miss  Cover
+--------------------------------------------
+app/__init__.py              0      0   100%
+app/catalog_service.py     174      6    97%
+app/config.py               20      0   100%
+app/deps.py                 39      8    79%
+app/main.py                161     66    59%
+app/metadata_parser.py     125      1    99%
+app/models.py              120      0   100%
+app/normalizer.py           21      0   100%
+app/permissions.py          24      0   100%
+app/repository.py          222     99    55%
+app/security.py             20      2    90%
+app/storage.py              87     29    67%
+--------------------------------------------
+TOTAL                     1013    211    79%
+
+Required test coverage of 60% reached. Total coverage: 79.17%
+======================== 24 passed, 1 warning in 4.38s =========================

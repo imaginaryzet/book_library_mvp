@@ -144,3 +144,23 @@ input, select, textarea {
 .data-table th, .data-table td { border: 1px solid var(--border); padding: 0.5rem 0.65rem; text-align: left; }
 .data-table th { background: var(--surface); }
 .section-title { margin-top: 0; }
+
+.modal-backdrop { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.modal { max-height: 100%; overflow: auto; overscroll-behavior: contain; }
+.modal h2 { margin-top: 0; }
+.modal label, .modal input, .filter-bar input { min-width: 0; max-width: 100%; }
+.warning-actions, .match-list li, .nav, .modal-actions { flex-wrap: wrap; }
+.panel { overflow-x: auto; }
+.book-card, .modal, .user-label { overflow-wrap: anywhere; }
+.btn:hover:not(:disabled) { box-shadow: 0 0 0 2px var(--border); }
+.btn:disabled { opacity: .6; cursor: not-allowed; }
+.history-entry { padding: .8rem 0; border-top: 1px solid var(--border); }
+.history-entry p { margin: .4rem 0; }
+@media (max-width: 540px) {
+  .topbar { padding: .85rem 1rem; gap: .6rem; }
+  .nav { gap: .25rem; }
+  .nav button { padding: .45rem .5rem; }
+  .cards-grid, .grid-two { grid-template-columns: minmax(0, 1fr); }
+  .modal-backdrop { padding: .5rem; }
+  .modal { padding: .85rem; }
+}

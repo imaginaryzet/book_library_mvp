@@ -1,0 +1,146 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.14, pytest-8.3.4, pluggy-1.7.0 -- /workspace/scratch/venv/bin/python
+cachedir: .pytest_cache
+rootdir: /workspace/scratch/original/backend
+configfile: pyproject.toml
+plugins: cov-6.0.0, anyio-4.16.0
+collecting ... collected 14 items
+
+tests/test_regression.py::test_bad_upload[data0] FAILED                  [  7%]
+tests/test_regression.py::test_bad_upload[data1] FAILED                  [ 14%]
+tests/test_regression.py::test_bad_upload[data2] FAILED                  [ 21%]
+tests/test_regression.py::test_partial_upload FAILED                     [ 28%]
+tests/test_regression.py::test_bad_patch[patch0] FAILED                  [ 35%]
+tests/test_regression.py::test_bad_patch[patch1] FAILED                  [ 42%]
+tests/test_regression.py::test_bad_patch[patch2] FAILED                  [ 50%]
+tests/test_regression.py::test_isbn_search[978-5-17-090123-4] FAILED     [ 57%]
+tests/test_regression.py::test_isbn_search[978 5 17 090123 4] FAILED     [ 64%]
+tests/test_regression.py::test_invalid_registration[no.domain-\u0410\u043d\u043d\u0430] FAILED [ 71%]
+tests/test_regression.py::test_invalid_registration[a@example.org-   ] FAILED [ 78%]
+tests/test_regression.py::test_trimmed_login FAILED                      [ 85%]
+tests/test_regression.py::test_missing_file FAILED                       [ 92%]
+tests/test_regression.py::test_local_retry FAILED                        [100%]
+
+=================================== FAILURES ===================================
+____________________________ test_bad_upload[data0] ____________________________
+tests/test_regression.py:41: in test_bad_upload
+    assert res.status_code == 422
+E   assert 200 == 422
+E    +  where 200 = <Response [200 OK]>.status_code
+____________________________ test_bad_upload[data1] ____________________________
+tests/test_regression.py:41: in test_bad_upload
+    assert res.status_code == 422
+E   assert 500 == 422
+E    +  where 500 = <Response [500 Internal Server Error]>.status_code
+____________________________ test_bad_upload[data2] ____________________________
+tests/test_regression.py:41: in test_bad_upload
+    assert res.status_code == 422
+E   assert 500 == 422
+E    +  where 500 = <Response [500 Internal Server Error]>.status_code
+_____________________________ test_partial_upload ______________________________
+tests/test_regression.py:48: in test_partial_upload
+    assert res.json()["book"]["title"] == "Новое издание"
+E   AssertionError: assert 'Дюна' == 'Новое издание'
+E
+E     - Новое издание
+E     + Дюна
+____________________________ test_bad_patch[patch0] ____________________________
+tests/test_regression.py:56: in test_bad_patch
+    assert client.patch("/api/books/1", json=patch).status_code == 422
+E   AssertionError: assert 500 == 422
+E    +  where 500 = <Response [500 Internal Server Error]>.status_code
+E    +    where <Response [500 Internal Server Error]> = patch('/api/books/1', json={'title': None})
+E    +      where patch = <starlette.testclient.TestClient object at 0x7fe36bbead20>.patch
+____________________________ test_bad_patch[patch1] ____________________________
+tests/test_regression.py:56: in test_bad_patch
+    assert client.patch("/api/books/1", json=patch).status_code == 422
+E   AssertionError: assert 200 == 422
+E    +  where 200 = <Response [200 OK]>.status_code
+E    +    where <Response [200 OK]> = patch('/api/books/1', json={'author': '   '})
+E    +      where patch = <starlette.testclient.TestClient object at 0x7fe36bbe9190>.patch
+____________________________ test_bad_patch[patch2] ____________________________
+tests/test_regression.py:56: in test_bad_patch
+    assert client.patch("/api/books/1", json=patch).status_code == 422
+E   AssertionError: assert 400 == 422
+E    +  where 400 = <Response [400 Bad Request]>.status_code
+E    +    where <Response [400 Bad Request]> = patch('/api/books/1', json={'genre': None})
+E    +      where patch = <starlette.testclient.TestClient object at 0x7fe36bbe82c0>.patch
+_____________________ test_isbn_search[978-5-17-090123-4] ______________________
+tests/test_regression.py:65: in test_isbn_search
+    assert [b["title"] for b in client.get("/api/books", params={"q": query}).json()] == ["Дюна"]
+E   AssertionError: assert [] == ['Дюна']
+E
+E     Right contains one more item: 'Дюна'
+E
+E     Full diff:
+E     + []
+E     - [
+E     -     'Дюна',
+E     - ]
+_____________________ test_isbn_search[978 5 17 090123 4] ______________________
+tests/test_regression.py:65: in test_isbn_search
+    assert [b["title"] for b in client.get("/api/books", params={"q": query}).json()] == ["Дюна"]
+E   AssertionError: assert [] == ['Дюна']
+E
+E     Right contains one more item: 'Дюна'
+E
+E     Full diff:
+E     + []
+E     - [
+E     -     'Дюна',
+E     - ]
+________ test_invalid_registration[no.domain-\u0410\u043d\u043d\u0430] _________
+tests/test_regression.py:72: in test_invalid_registration
+    assert client.post("/api/auth/register", json=data).status_code == 422
+E   AssertionError: assert 201 == 422
+E    +  where 201 = <Response [201 Created]>.status_code
+E    +    where <Response [201 Created]> = post('/api/auth/register', json={'email': 'no.domain', 'full_name': 'Анна', 'password': 'password123'})
+E    +      where post = <starlette.testclient.TestClient object at 0x7fe36bbff980>.post
+_________________ test_invalid_registration[a@example.org-   ] _________________
+tests/test_regression.py:72: in test_invalid_registration
+    assert client.post("/api/auth/register", json=data).status_code == 422
+E   AssertionError: assert 201 == 422
+E    +  where 201 = <Response [201 Created]>.status_code
+E    +    where <Response [201 Created]> = post('/api/auth/register', json={'email': 'a@example.org', 'full_name': '   ', 'password': 'password123'})
+E    +      where post = <starlette.testclient.TestClient object at 0x7fe36bbffc80>.post
+______________________________ test_trimmed_login ______________________________
+tests/test_regression.py:81: in test_trimmed_login
+    assert client.post("/api/auth/login", json=data).status_code == 200
+E   AssertionError: assert 401 == 200
+E    +  where 401 = <Response [401 Unauthorized]>.status_code
+E    +    where <Response [401 Unauthorized]> = post('/api/auth/login', json={'email': ' Anna@Example.org ', 'password': ' password123 '})
+E    +      where post = <starlette.testclient.TestClient object at 0x7fe36bc42900>.post
+______________________________ test_missing_file _______________________________
+tests/test_regression.py:89: in test_missing_file
+    assert client.get("/api/books/1/download").status_code == 503
+E   AssertionError: assert 200 == 503
+E    +  where 200 = <Response [200 OK]>.status_code
+E    +    where <Response [200 OK]> = get('/api/books/1/download')
+E    +      where get = <starlette.testclient.TestClient object at 0x7fe36bc43230>.get
+_______________________________ test_local_retry _______________________________
+tests/test_regression.py:101: in test_local_retry
+    assert response.status_code == 200
+E   assert 500 == 200
+E    +  where 500 = <Response [500 Internal Server Error]>.status_code
+=============================== warnings summary ===============================
+../../venv/lib/python3.12/site-packages/starlette/testclient.py:40
+  /workspace/scratch/venv/lib/python3.12/site-packages/starlette/testclient.py:40: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = typing.Callable[[], typing.ContextManager[anyio.abc.BlockingPortal]]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/test_regression.py::test_bad_upload[data0] - assert 200 == 422
+FAILED tests/test_regression.py::test_bad_upload[data1] - assert 500 == 422
+FAILED tests/test_regression.py::test_bad_upload[data2] - assert 500 == 422
+FAILED tests/test_regression.py::test_partial_upload - AssertionError: assert...
+FAILED tests/test_regression.py::test_bad_patch[patch0] - AssertionError: ass...
+FAILED tests/test_regression.py::test_bad_patch[patch1] - AssertionError: ass...
+FAILED tests/test_regression.py::test_bad_patch[patch2] - AssertionError: ass...
+FAILED tests/test_regression.py::test_isbn_search[978-5-17-090123-4] - Assert...
+FAILED tests/test_regression.py::test_isbn_search[978 5 17 090123 4] - Assert...
+FAILED tests/test_regression.py::test_invalid_registration[no.domain-\u0410\u043d\u043d\u0430]
+FAILED tests/test_regression.py::test_invalid_registration[a@example.org-   ]
+FAILED tests/test_regression.py::test_trimmed_login - AssertionError: assert ...
+FAILED tests/test_regression.py::test_missing_file - AssertionError: assert 2...
+FAILED tests/test_regression.py::test_local_retry - assert 500 == 200
+======================== 14 failed, 1 warning in 1.86s =========================

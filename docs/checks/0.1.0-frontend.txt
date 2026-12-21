@@ -1,0 +1,46 @@
+
+> book-library-frontend@0.1.0 typecheck
+> vue-tsc --noEmit
+
+npm notice
+npm notice New major version of npm available! 11.19.1 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+
+> book-library-frontend@0.1.0 test
+> vitest run
+
+
+ RUN  v3.2.7 /workspace/book_library_mvp-main/frontend
+
+ ✓ src/__tests__/BookCard.spec.ts (2 tests) 100ms
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  09:20:00
+   Duration  2.40s (transform 780ms, setup 0ms, collect 925ms, tests 100ms, environment 841ms, prepare 160ms)
+
+npm notice
+npm notice New major version of npm available! 11.19.1 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice
+
+> book-library-frontend@0.1.0 build
+> vue-tsc --noEmit && vite build
+
+vite v6.4.6 building for production...
+transforming...
+✓ 22 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                  0.44 kB │ gzip:  0.32 kB
+dist/assets/index-FCbf2uHH.css   4.99 kB │ gzip:  1.47 kB
+dist/assets/index-BOknWFMu.js   91.07 kB │ gzip: 34.24 kB
+✓ built in 3.11s
+npm notice
+npm notice New major version of npm available! 11.19.1 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice

@@ -40,8 +40,8 @@ from app.storage import StorageUnavailableError
 
 app = FastAPI(
     title="Электронная библиотека книг (MVP)",
-    version="0.1.1",
-    description="REST API модульного монолита электронной библиотеки (ТРПО, ЛР3)",
+    version="0.1.2",
+    description="REST API модульного монолита электронной библиотеки (ТРПО, ЛР4)",
 )
 
 origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
@@ -170,7 +170,7 @@ async def upload_book(
     author: Optional[str] = Form(default=None),
     genre: Optional[str] = Form(default=None),
     isbn: Optional[str] = Form(default=None),
-    year: Optional[int] = Form(default=None),
+    year: Optional[str] = Form(default=None),
     description: Optional[str] = Form(default=None),
     force: bool = Form(default=False),
     add_to_shelf: bool = Form(default=True),
@@ -182,7 +182,8 @@ async def upload_book(
         raise HTTPException(413, "Превышен допустимый размер файла")
     # FastAPI converts empty form strings to None. Keep explicit clears distinct from absent fields.
     form = await request.form()
-    fields = dict(title=title, author=author, genre=genre, isbn=isbn, year=year, description=description)
+    fields = dict(title=title, author=author, genre=genre, isbn=isbn or None, year=year or None,
+                  description=description)
     override = {key: value for key, value in fields.items() if key in form}
     try:
         return await run_in_threadpool(

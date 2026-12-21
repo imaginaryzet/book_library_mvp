@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+from itertools import chain
 from typing import Iterator, Optional
 
 from app.metadata_parser import CONTENT_TYPES, extract_metadata, validate_file
@@ -156,7 +157,11 @@ class CatalogService:
             content_type=content_type,
             size_bytes=len(data),
         )
-        created = self.repo.create_book(book, file_record)
+        try:
+            created = self.repo.create_book(book, file_record)
+        except Exception:
+            self.storage.delete_object(file_key)
+            raise
         self.repo.add_history(
             book_id=created.id,
             editor_id=user.id,
@@ -258,7 +263,13 @@ class CatalogService:
             raise BookNotFoundError("Книга не найдена")
         if book.status == BookStatus.DELETED or not book.file_key:
             raise BookDeletedError(BOOK_DELETED_MESSAGE)
-        return book, self.storage.iter_object(book.file_key)
+        # Fetch the first chunk before StreamingResponse commits the HTTP status.
+        try:
+            chunks = self.storage.iter_object(book.file_key)
+            first = next(chunks)
+        except (KeyError, OSError, StopIteration, StorageUnavailableError) as exc:
+            raise StorageUnavailableError("Файл книги временно недоступен") from exc
+        return book, chain((first,), chunks)
 
     def delete_book_from_catalog(self, admin: UserRecord, book_id: int) -> bool:
         ensure_can_delete_from_catalog(admin)
@@ -293,6 +304,8 @@ class CatalogService:
 
     def change_user_role(self, admin: UserRecord, target_user_id: int, new_role: Role) -> UserRecord:
         ensure_can_manage_roles(admin)
+        if admin.id == target_user_id and new_role != Role.ADMIN:
+            raise ValueError("Нельзя понизить свою роль администратора")
         updated = self.repo.update_user_role(target_user_id, new_role)
         if not updated:
             raise UserNotFoundError("Пользователь не найден")

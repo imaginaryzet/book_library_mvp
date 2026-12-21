@@ -28,6 +28,8 @@ async function onFileChange(event: Event) {
   error.value = ''
   warningText.value = ''
   matches.value = []
+  selectedFile.value = null
+  description.value = ''
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   if (!file) return
@@ -52,11 +54,12 @@ async function onFileChange(event: Event) {
     genre.value = preview.genre || 'Без жанра'
     isbn.value = preview.isbn || ''
     year.value = preview.year ? String(preview.year) : ''
-    matches.value = preview.matches
-    if (preview.matches.length > 0) {
+    matches.value = preview.matches ?? []
+    if (matches.value.length > 0) {
       warningText.value = 'В каталоге уже есть похожая книга. Продолжить все равно?'
     }
   } catch (err) {
+    selectedFile.value = null
     error.value = err instanceof Error ? err.message : 'Ошибка разбора файла'
   } finally {
     loading.value = false
@@ -73,15 +76,15 @@ async function submitUpload(force: boolean) {
     form.append('title', title.value)
     form.append('author', author.value)
     form.append('genre', genre.value || 'Без жанра')
-    if (isbn.value.trim()) form.append('isbn', isbn.value.trim())
-    const yearStr = String(year.value ?? '').trim(); if (yearStr) form.append('year', yearStr)
+    form.append('isbn', isbn.value.trim())
+    const yearStr = String(year.value ?? '').trim(); form.append('year', yearStr)
     if (description.value.trim()) form.append('description', description.value.trim())
     form.append('force', force ? 'true' : 'false')
     form.append('add_to_shelf', 'true')
 
     const result = await api.uploadBook(form)
     if (result.status === 'duplicate_found') {
-      matches.value = result.matches
+      matches.value = result.matches ?? []
       warningText.value = result.message || 'В каталоге уже есть похожая книга. Продолжить все равно?'
       return
     }
@@ -107,10 +110,10 @@ async function addExisting(book: BookResponse) {
   <div class="modal-backdrop" @click.self="emit('close')">
     <div class="modal modal-wide">
       <h2>Загрузка книги</h2>
-      <form class="stack" @submit.prevent="submitUpload(false)">
+      <form class="stack" @submit.prevent="submitUpload(!!warningText)">
         <label>
           Файл книги (EPUB, FB2, PDF, до 50 МБ)
-          <input type="file" accept=".epub,.fb2,.pdf" @change="onFileChange" />
+          <input type="file" :disabled="loading" accept=".epub,.fb2,.pdf" @change="onFileChange" />
         </label>
 
         <div class="grid-two">
@@ -151,7 +154,7 @@ async function addExisting(book: BookResponse) {
           </ul>
           <div class="warning-actions">
             <button type="button" class="btn" @click="emit('close')">Отменить загрузку</button>
-            <button type="button" class="btn btn-primary" :disabled="loading" @click="submitUpload(true)">
+            <button type="submit" class="btn btn-primary" :disabled="loading">
               Продолжить все равно
             </button>
           </div>

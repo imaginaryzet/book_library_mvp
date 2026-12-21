@@ -1,5 +1,6 @@
 import type {
   BookResponse,
+  HistoryEntry,
   BookUpdateInput,
   MetadataPreviewResponse,
   Role,
@@ -37,7 +38,16 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     let detail = `Ошибка запроса (${resp.status})`
     try {
       const data = await resp.json()
-      if (typeof data?.detail === 'string') {
+      if (Array.isArray(data?.detail)) {
+        const field = data.detail[0]?.loc?.at(-1)
+        const messages: Record<string, string> = {
+          email: "Укажите адрес электронной почты с доменом.",
+          full_name: "Имя должно содержать от 2 до 120 символов.",
+          year: "Укажите год от 1000 до 2100.",
+          password: "Проверьте длину пароля.",
+        }
+        detail = messages[field] ?? "Проверьте заполнение полей и длину текста."
+      } else if (typeof data?.detail === 'string') {
         detail = data.detail
       }
     } catch {
@@ -111,6 +121,9 @@ export const api = {
   },
   removeFromShelf(bookId: number) {
     return request<void>(`/api/shelf/${bookId}`, { method: 'DELETE' })
+  },
+  history(bookId: number) {
+    return request<HistoryEntry[]>(`/api/books/${bookId}/history`)
   },
   listUsers() {
     return request<UserResponse[]>('/api/admin/users')

@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { api, getStoredToken, setStoredToken } from './api/client'
 import type { BookResponse, Role, TokenResponse, UserResponse } from './api/schema'
+import HistoryModal from './components/HistoryModal.vue'
 import AdminPanel from './components/AdminPanel.vue'
 import AuthModal from './components/AuthModal.vue'
 import BookCard from './components/BookCard.vue'
@@ -20,6 +21,7 @@ const filterYear = ref('')
 
 const showAuth = ref(false)
 const showUpload = ref(false)
+const historyBook = ref<BookResponse | null>(null)
 const editingBook = ref<BookResponse | null>(null)
 const notice = ref('')
 const error = ref('')
@@ -125,6 +127,7 @@ async function removeFromShelf(book: BookResponse) {
 }
 
 async function deleteFromCatalog(book: BookResponse) {
+  if (!window.confirm(`Удалить «${book.title}» из каталога? Файл станет недоступен всем читателям.`)) return
   try {
     const res = await api.deleteBook(book.id)
     showNotice(
@@ -229,6 +232,7 @@ onMounted(async () => {
             @add-shelf="addToShelf"
             @remove-shelf="removeFromShelf"
             @edit="editingBook = $event"
+            @history="historyBook = $event"
             @delete-catalog="deleteFromCatalog"
           />
         </div>
@@ -247,13 +251,14 @@ onMounted(async () => {
             @download="handleDownload"
             @remove-shelf="removeFromShelf"
             @edit="editingBook = $event"
+            @history="historyBook = $event"
             @delete-catalog="deleteFromCatalog"
           />
         </div>
         <p v-else class="empty-state">На вашей полке пока нет книг.</p>
       </section>
 
-      <AdminPanel v-else-if="activeTab === 'admin' && role === 'admin'" />
+      <AdminPanel :current-id="user?.id" v-else-if="activeTab === 'admin' && role === 'admin'" />
     </main>
 
     <AuthModal v-if="showAuth" @close="showAuth = false" @authenticated="handleAuthenticated" />
@@ -263,6 +268,7 @@ onMounted(async () => {
       @uploaded="showUpload = false; loadCatalog(); loadShelf(); showNotice('Книга загружена.')"
       @picked-existing="showUpload = false; loadCatalog(); loadShelf(); showNotice('Существующая книга добавлена на полку.')"
     />
+    <HistoryModal v-if="historyBook" :book="historyBook" @close="historyBook = null" />
     <EditBookModal
       v-if="editingBook"
       :book="editingBook"

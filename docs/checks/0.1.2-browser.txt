@@ -1,0 +1,3 @@
+ISBN and download OK
+Duplicate warning, reader upload and edit OK
+Admin history and delete, 390 px reader shelf and removal OK

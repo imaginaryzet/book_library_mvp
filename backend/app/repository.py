@@ -11,6 +11,14 @@ from app.models import (
     Role,
     UserRecord,
 )
+from app.normalizer import normalize_isbn
+
+
+def _isbn_query(query: Optional[str]) -> Optional[str]:
+    value = normalize_isbn(query)
+    if value and value.rstrip("X").isdigit():
+        return value
+    return None
 
 
 class LibraryRepository(Protocol):
@@ -122,17 +130,17 @@ class InMemoryRepository:
         year: Optional[int],
     ) -> list[BookRecord]:
         q = query.strip().casefold() if query else None
+        isbn = _isbn_query(query)
         g = genre.strip().casefold() if genre else None
         results: list[BookRecord] = []
         for book in self.books.values():
             if book.status != BookStatus.ACTIVE:
                 continue
-            haystack_isbn = (book.normalized_isbn or "").casefold()
             if (
                 q
                 and q not in book.normalized_title
                 and q not in book.author.casefold()
-                and q not in haystack_isbn
+                and not (isbn and isbn in (book.normalized_isbn or ""))
             ):
                 continue
             if g and book.genre.casefold() != g:
@@ -423,12 +431,14 @@ class PostgresRepository:
         params: dict[str, object] = {}
         if query and query.strip():
             params["q"] = query.strip()
-            params["q_like"] = f"%{query.strip()}%"
+            literal = query.strip().replace("!", "!!").replace("%", "!%").replace("_", "!_")
+            params["q_like"] = f"%{literal}%"
+            params["isbn"] = _isbn_query(query)
             clauses.append(
                 "(b.search_vector @@ plainto_tsquery('russian', :q) "
-                "OR b.author ILIKE :q_like "
-                "OR b.title ILIKE :q_like "
-                "OR COALESCE(b.normalized_isbn, '') ILIKE :q_like)"
+                "OR b.author ILIKE :q_like ESCAPE '!' "
+                "OR b.title ILIKE :q_like ESCAPE '!' "
+                "OR strpos(b.normalized_isbn, :isbn) > 0)"
             )
         if genre and genre.strip():
             params["genre"] = genre.strip()

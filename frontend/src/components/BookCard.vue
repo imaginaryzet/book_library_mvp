@@ -13,6 +13,7 @@ const emit = defineEmits<{
   (e: 'remove-shelf', book: BookResponse): void
   (e: 'edit', book: BookResponse): void
   (e: 'delete-catalog', book: BookResponse): void
+  (e: 'history', book: BookResponse): void
 }>()
 </script>
 
@@ -30,11 +31,13 @@ const emit = defineEmits<{
     <p v-if="book.description" class="book-desc">{{ book.description }}</p>
     <p v-if="book.isbn" class="book-isbn">ISBN: {{ book.isbn }}</p>
 
+    <p v-if="book.status === 'deleted'" class="error-text">Книга удалена из каталога</p>
     <div class="card-actions">
       <button
         type="button"
         class="btn btn-primary"
         :data-test="'download-btn'"
+        :disabled="book.status === 'deleted'"
         @click="emit('download', book)"
       >
         Скачать
@@ -75,6 +78,7 @@ const emit = defineEmits<{
         >
           Удалить
         </button>
+        <button v-if="role === 'admin'" type="button" class="btn" @click="emit('history', book)">История</button>
       </template>
     </div>
   </article>
